@@ -1,184 +1,145 @@
-# Ex No: 08 - Design and Simulation of a Booth Multiplier Using Verilog
+# Ex No: 09 - Design and Simulation of a 3-bit Linear Feedback Shift Register (LFSR) for Pseudo-Random Test Pattern Generation Using Verilog
 
 ## Aim
-To design and simulate a **Booth Multiplier** using **Verilog HDL** and verify its functionality in **Synopsys VCS**.
+The aim is to design and simulate a **3-bit LFSR** using **Verilog HDL** and verify its functionality using **Synopsys VCS** for simulation.
+
+---
 
 ## Tools Required
 ### Synopsys EDA Tools
-- **Synopsys VCS (for Verilog HDL compilation and simulation)**
-
-### Computer System
+- **Synopsys VCS (for Verilog HDL compilation and simulation)** 
+### Hardware Requirements
 - Minimum **4GB RAM** and a **multi-core processor**
 
-## Theory
-Booth’s multiplication algorithm is an efficient way to perform **signed integer multiplication**. It reduces the number of **add/subtract operations** and handles negative numbers efficiently.
+---
+## Circuit Diagram of 3bit LFSR
 
-### Booth's Algorithm Steps:
-1. **Initialize** the multiplier and multiplicand.
-2. **Examine the least significant bit (LSB)** and previous bit:
-   - If **01**, **add** the multiplicand.
-   - If **10**, **subtract** the multiplicand.
-   - If **00** or **11**, do nothing.
-3. **Shift the result** right after each step.
-4. Repeat for **n** bits.
+<img width="199" height="105" alt="image" src="https://github.com/user-attachments/assets/bd538de4-dd64-4261-805e-418ba670ac4e" />
 
-## Simulation Procedure
+
+
+## Procedure
+
+### 1. Writing Verilog Code:
+- Create a new Verilog module for a 3-bit Linear Feedback Shift Register (LFSR).
+- Implement a 3-bit shift register with XOR-based feedback logic using the appropriate feedback taps.
+- Define input ports (clk, reset) and output port (Q[2:0]).
+- Initialize the LFSR with a non-zero seed value to avoid the locked state.
+- Implement the shift operation on every active clock edge to generate a pseudo-random sequence of 3-bit binary values.
+
+### 2. Simulation Procedure Using Synopsys VCS:
+
 1. Launch the Linux terminal and navigate to the working project directory.
 2. Create a Verilog HDL design file and write the required module code.
 3. Create a Verilog testbench to provide input stimuli and verify the functionality of the design.
-4. ompile the Verilog design and testbench using the Synopsys VCS simulator.
+4. Compile the Verilog design and testbench using the Synopsys VCS simulator.
 5. Check for compilation errors and rectify them, if any.
 6. Execute the generated simulation executable to perform the simulation.
 7. Observe the simulation results in the terminal using appropriate system tasks such as $display and $monitor.
 8. Generate waveform data using $dumpfile and $dumpvars, if required and supported by the simulation setup.
 9. Verify the simulated outputs against the expected results.
 
-## Flow Chart
+---
 
-![image](https://github.com/user-attachments/assets/a34dd25e-3043-4243-81a5-567165d3f4b2)
-
-
-## Verilog Code for Booth Multiplier
+## Verilog Code for 3-Bit LFSR
 ```verilog
-module booth_multiplier(
-// control signals
-input clk,
-input load,
-input reset,
-//inputs
-input [3:0] M,
-input [3:0] Q,
-//outputs
-output [7:0] P);
 
-reg [3:0] A          = 4'b0;
-reg Q_minus_one = 0;
-reg [7:0] P           = 8'b0;
-reg [3:0] Q_temp      = 4'b0;
-reg [3:0] M_temp      = 4'b0;
-reg [2:0] Count       = 3'd4;
-
-always @ (posedge clk)
-begin
-    if (reset == 1)
-    begin
-        A          = 4'b0;           // reset values
-        Q_minus_one = 0;
-        P          = 8'b0;
-        Q_temp     = 4'b0;
-        M_temp     = 4'b0;
-        Count      = 3'd4;
-    end
-
-    else if (load == 1)
-    begin
-        Q_temp     = Q;
-        M_temp     = M;
-    end
-
-    else if ((Q_temp[0] == Q_minus_one) && (Count > 3'd0))
-    begin
-        Q_minus_one = Q_temp[0];
-        Q_temp      = {A[0], Q_temp[3:1]};  // right shift Q
-        A           = {A[3], A[3:1]};       // right shift A
-        Count       = Count - 1'b1;
-    end
-
-    else if ((Q_temp[0] == 0) && (Q_minus_one == 1) && (Count > 3'd0))
-    begin
-        A           = A + M_temp;
-        Q_minus_one = Q_temp[0];
-        Q_temp      = {A[0], Q_temp[3:1]};  // right shift Q
-        A           = {A[3], A[3:1]};       // right shift A
-        Count       = Count - 1'b1;
-    end
-
-    else if ((Q_temp[0] == 1) && (Q_minus_one == 0) && (Count > 3'd0))
-    begin
-        A           = A - M_temp;
-        Q_minus_one = Q_temp[0];
-        Q_temp      = {A[0], Q_temp[3:1]};  // right shift Q
-        A           = {A[3], A[3:1]};       // right shift A
-        Count       = Count - 1'b1;
-    end
-
-    else
-    begin
-        Count = 3'b0;
-    end
-
-    P = {A, Q_temp};
-end
-
-endmodule
-
-```
-## Verilog Test bench Code for Booth Multiplier
-```verilog
-module booth_multiplier_tb;
-
-// Inputs
-reg clk;
-reg load;
-reg reset;
-reg [3:0] M;
-reg [3:0] Q;
-
-// Output
-wire [7:0] P;
-
-// Instantiate the Design Under Test (DUT)
-booth_multiplier dut (
-    .clk(clk),
-    .load(load),
-    .reset(reset),
-    .M(M),
-    .Q(Q),
-    .P(P)
+module lfsr_3bit (
+    input wire clk,
+    input wire rst,
+    output reg [2:0] q
 );
 
-// Clock Generation
-always #10 clk = ~clk;
+wire feedback;
 
-initial begin
-    // Initialize Inputs
-    clk = 0;
-    load = 0;
-    reset = 1'b1;         // Assert reset
-    M = 4'b0111;          // M = 7
-    Q = 4'b1011;          // Q = -5
+// XOR feedback from dff0 and dff2
+assign feedback = q[0] ^ q[2];
 
-    #20;
-    load = 1;             // Load M and Q
-    reset = 1'b0;         // Deassert reset
-
-    #20;
-    load = 0;             // Start processing
-
-    #150;
-    $finish;
-end
-initial begin
-  $dumpfile("wave.vcd");
-  $dumpvars(0, booth_multiplier_tb);
+// Three D flip-flops
+always @(posedge clk or posedge rst)
+begin
+    if (rst)
+        q <= 3'b001;
+    else begin
+        q[0] <= feedback;
+        q[1] <= q[0];
+        q[2] <= q[1];
+    end
 end
 
 endmodule
 
 
 ```
-## Truth Table for Booth Multiplier (Example)
+## Verilog Testbench Code for 3-Bit LFSR
+```verilog
+module tb_lfsr_3bit;
 
-![image](https://github.com/user-attachments/assets/742744b0-15e9-4c7c-8e0e-13a77f25673e)
+reg clk;
+reg rst;
+wire [2:0] q;
+
+integer i;
+
+// DUT instantiation
+lfsr_3bit uut (
+    .clk(clk),
+    .rst(rst),
+    .q(q)
+);
+
+// Clock generation
+initial begin
+    clk = 0;
+    forever #5 clk = ~clk;
+end
+
+// Test sequence
+initial begin
+
+    $monitor("Time=%0t | Reset=%b | Q2Q1Q0=%b",
+              $time, rst, q);
+
+    // Apply reset
+    rst = 1;
+    #10;
+
+    rst = 0;
+
+    // Observe 7 states
+    for (i = 0; i < 7; i = i + 1) begin
+        @(posedge clk);
+        #1;
+    end
+
+    #10;
+    $finish;
+end
+
+initial begin
+       $dumpfile("wave.vcd");
+       $dumpvars(0, tb_lfsr_3bit);
+   end
+endmodule
+
+```
+
+## Truth Table for 3-Bit LFSR
+
+<img width="426" height="266" alt="image" src="https://github.com/user-attachments/assets/46fad997-e162-429f-bb57-fb5811507116" />
+
 
 
 ## Simulation Results
 
+### Simulation Waveforms
 
-
+<img width="1600" height="999" alt="WhatsApp Image 2026-12-02 at 11 14 45 AM" src="https://github.com/user-attachments/assets/9ea9fe4a-d649-4896-b7e4-4b86691c07b4" />
 
 
 ## Results
-Successfully designed and simulated a Booth Multiplier in Verilog.
-Performed signed multiplication efficiently.
+Successfully designed the 3 bit LFSR using Verilog HDL.
+Simulated the design using Synopsys VCS and verified the output.
+Observed correct addition functionality for all test cases.
+
 
